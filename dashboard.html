@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard — Team Request Hub</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <header class="header">
+    <a class="header-brand" href="dashboard.html">
+      <div class="icon">&#128101;</div>
+      Team Request Hub
+    </a>
+    <a class="btn-nav" href="index.html">
+      &#128228; ส่ง Request
+    </a>
+  </header>
+
+  <main class="container">
+    <h1 class="page-title">Dashboard</h1>
+    <p class="page-subtitle">ภาพรวมและจัดการคำขอทั้งหมดของทีม</p>
+
+    <!-- Summary Cards -->
+    <div class="stats-grid">
+      <div class="stat-card total">
+        <div class="stat-number" id="statTotal">0</div>
+        <div class="stat-label">ทั้งหมด</div>
+      </div>
+      <div class="stat-card pending">
+        <div class="stat-number" id="statPending">0</div>
+        <div class="stat-label">รอดำเนินการ</div>
+      </div>
+      <div class="stat-card doing">
+        <div class="stat-number" id="statDoing">0</div>
+        <div class="stat-label">กำลังทำ</div>
+      </div>
+      <div class="stat-card done">
+        <div class="stat-number" id="statDone">0</div>
+        <div class="stat-label">เสร็จแล้ว</div>
+      </div>
+      <div class="stat-card cancelled">
+        <div class="stat-number" id="statCancelled">0</div>
+        <div class="stat-label">ยกเลิก</div>
+      </div>
+    </div>
+
+    <!-- Filters -->
+    <div class="filters">
+      <select class="filter-select" id="filterStatus">
+        <option value="">สถานะทั้งหมด</option>
+        <option value="รอดำเนินการ">รอดำเนินการ</option>
+        <option value="กำลังทำ">กำลังทำ</option>
+        <option value="เสร็จแล้ว">เสร็จแล้ว</option>
+        <option value="ยกเลิก">ยกเลิก</option>
+      </select>
+      <select class="filter-select" id="filterUrgency">
+        <option value="">ความเร่งด่วนทั้งหมด</option>
+        <option value="สูง">สูง</option>
+        <option value="กลาง">กลาง</option>
+        <option value="ต่ำ">ต่ำ</option>
+      </select>
+      <select class="filter-select" id="filterCategory">
+        <option value="">หมวดหมู่ทั้งหมด</option>
+        <option value="เอกสาร">📄 เอกสาร</option>
+        <option value="IT">💻 IT</option>
+        <option value="การเงิน">💰 การเงิน</option>
+        <option value="ขอลา">🏖️ ขอลา</option>
+        <option value="Training">📚 Training</option>
+        <option value="อื่นๆ">📌 อื่นๆ</option>
+      </select>
+    </div>
+
+    <!-- Request List -->
+    <div id="requestsList" class="requests-list"></div>
+  </main>
+
+  <script src="app.js"></script>
+  <script>
+    const urgencyBadgeClass = { 'สูง': 'badge-urgency-high', 'กลาง': 'badge-urgency-mid', 'ต่ำ': 'badge-urgency-low' };
+    const statusBadgeClass  = { 'รอดำเนินการ': 'badge-status-pending', 'กำลังทำ': 'badge-status-doing', 'เสร็จแล้ว': 'badge-status-done', 'ยกเลิก': 'badge-status-cancelled' };
+    const nextStatusLabel   = { 'รอดำเนินการ': 'เริ่มทำ', 'กำลังทำ': 'เสร็จแล้ว', 'เสร็จแล้ว': null };
+
+    function updateStats(requests) {
+      document.getElementById('statTotal').textContent     = requests.length;
+      document.getElementById('statPending').textContent   = requests.filter(r => r.status === 'รอดำเนินการ').length;
+      document.getElementById('statDoing').textContent     = requests.filter(r => r.status === 'กำลังทำ').length;
+      document.getElementById('statDone').textContent      = requests.filter(r => r.status === 'เสร็จแล้ว').length;
+      document.getElementById('statCancelled').textContent = requests.filter(r => r.status === 'ยกเลิก').length;
+    }
+
+    function renderRequests() {
+      const filterStatus   = document.getElementById('filterStatus').value;
+      const filterUrgency  = document.getElementById('filterUrgency').value;
+      const filterCategory = document.getElementById('filterCategory').value;
+      const all = getRequests();
+
+      updateStats(all);
+
+      const filtered = all.filter(r => {
+        if (filterStatus   && r.status              !== filterStatus)   return false;
+        if (filterUrgency  && r.urgency             !== filterUrgency)  return false;
+        if (filterCategory && (r.category || 'อื่นๆ') !== filterCategory) return false;
+        return true;
+      });
+
+      const container = document.getElementById('requestsList');
+
+      if (filtered.length === 0) {
+        container.innerHTML = `
+          <div class="empty-state">
+            <div class="empty-icon">&#128203;</div>
+            <p>${all.length === 0 ? 'ยังไม่มี Request' : 'ไม่มี Request ตรงกับเงื่อนไขที่เลือก'}</p>
+          </div>`;
+        return;
+      }
+
+      container.innerHTML = filtered.map(req => {
+        const nextLabel    = nextStatusLabel[req.status];
+        const isDone       = req.status === 'เสร็จแล้ว';
+        const isCancelled  = req.status === 'ยกเลิก';
+        let cardClass = '';
+        if (isDone)      cardClass = 'status-done';
+        if (isCancelled) cardClass = 'status-cancelled';
+        return `
+          <div class="request-card ${cardClass}" id="card-${req.id}">
+            <div class="request-header">
+              <div class="request-name">&#128100; ${escapeHtml(req.name)}</div>
+              <div class="request-badges">
+                <span class="badge badge-category">${categoryEmoji(req.category)} ${req.category || 'อื่นๆ'}</span>
+                <span class="badge ${urgencyBadgeClass[req.urgency]}">&#128308; ${req.urgency}</span>
+                <span class="badge ${statusBadgeClass[req.status]}">${statusIcon(req.status)} ${req.status}</span>
+              </div>
+            </div>
+            <p class="request-detail">${escapeHtml(req.detail)}</p>
+            <div class="request-footer">
+              <span class="request-date">&#128336; ${formatDate(req.createdAt)}</span>
+              <div class="request-actions">
+                ${isCancelled ? `<span style="font-size:0.8rem;color:var(--status-cancelled);font-weight:600;">&#128274; ยกเลิกแล้ว</span>` : `
+                <button
+                  class="btn btn-status"
+                  onclick="onUpdateStatus('${req.id}')"
+                  ${isDone ? 'disabled' : ''}
+                >
+                  ${nextLabel ? '&#9654; ' + nextLabel : '&#10003; เสร็จสิ้น'}
+                </button>
+                <button class="btn btn-cancel" onclick="onCancel('${req.id}')">
+                  &#10005; ยกเลิก
+                </button>
+                <button class="btn btn-delete" onclick="onDelete('${req.id}')">
+                  &#128465; ลบ
+                </button>`}
+              </div>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    function categoryEmoji(cat) {
+      const map = { 'เอกสาร': '📄', 'IT': '💻', 'การเงิน': '💰', 'ขอลา': '🏖️', 'Training': '📚' };
+      return map[cat] || '📌';
+    }
+
+    function statusIcon(status) {
+      if (status === 'รอดำเนินการ') return '&#9203;';
+      if (status === 'กำลังทำ')      return '&#9881;';
+      if (status === 'ยกเลิก')       return '&#10005;';
+      return '&#10003;';
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    }
+
+    function onUpdateStatus(id) {
+      updateStatus(id);
+      renderRequests();
+    }
+
+    function onCancel(id) {
+      if (!confirm('ต้องการยกเลิก Request นี้หรือไม่?\nเมื่อยกเลิกแล้วจะไม่สามารถแก้ไขสถานะได้อีก')) return;
+      cancelRequest(id);
+      renderRequests();
+    }
+
+    function onDelete(id) {
+      if (!confirm('ต้องการลบ Request นี้หรือไม่?')) return;
+      deleteRequest(id);
+      renderRequests();
+    }
+
+    document.getElementById('filterStatus').addEventListener('change', renderRequests);
+    document.getElementById('filterUrgency').addEventListener('change', renderRequests);
+    document.getElementById('filterCategory').addEventListener('change', renderRequests);
+
+    // Auto-refresh every 5 seconds to catch new requests from other tabs
+    renderRequests();
+    setInterval(renderRequests, 5000);
+  </script>
+</body>
+</html>

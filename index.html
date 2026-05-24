@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ส่ง Request — Team Request Hub</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <header class="header">
+    <a class="header-brand" href="index.html">
+      <div class="icon">&#128101;</div>
+      Team Request Hub
+    </a>
+    <a class="btn-nav" href="dashboard.html">
+      &#128202; ไปยัง Dashboard
+    </a>
+  </header>
+
+  <main class="container">
+    <h1 class="page-title">ส่ง Request ใหม่</h1>
+    <p class="page-subtitle">กรอกข้อมูลแล้วกดส่ง ทีมจะดำเนินการให้</p>
+
+    <div class="card">
+      <div id="alertSuccess" class="alert-success">
+        &#10004;&#65039; ส่ง Request เรียบร้อยแล้ว! ทีมจะดูแลคุณโดยเร็ว
+      </div>
+
+      <form id="requestForm" novalidate>
+        <div class="form-group">
+          <label class="form-label" for="inputName">
+            ชื่อ <span class="required">*</span>
+          </label>
+          <input
+            class="form-input"
+            type="text"
+            id="inputName"
+            placeholder="ชื่อ-นามสกุล หรือชื่อเล่น"
+            maxlength="100"
+            required
+          />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="inputDetail">
+            รายละเอียด <span class="required">*</span>
+          </label>
+          <textarea
+            class="form-textarea"
+            id="inputDetail"
+            placeholder="อธิบายสิ่งที่ต้องการให้ชัดเจน..."
+            maxlength="1000"
+            required
+          ></textarea>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="inputCategory">หมวดหมู่ <span class="required">*</span></label>
+          <select class="form-select" id="inputCategory" required>
+            <option value="เอกสาร">📄 เอกสาร</option>
+            <option value="IT">💻 IT</option>
+            <option value="การเงิน">💰 การเงิน</option>
+            <option value="ขอลา">🏖️ ขอลา</option>
+            <option value="Training">📚 Training</option>
+            <option value="อื่นๆ" selected>📌 อื่นๆ</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">ความเร่งด่วน <span class="required">*</span></label>
+          <div class="urgency-options">
+            <div class="urgency-option high">
+              <input type="radio" name="urgency" id="urgHigh" value="สูง" />
+              <label class="urgency-label" for="urgHigh">
+                <span class="urgency-dot"></span>
+                สูง
+              </label>
+            </div>
+            <div class="urgency-option mid">
+              <input type="radio" name="urgency" id="urgMid" value="กลาง" checked />
+              <label class="urgency-label" for="urgMid">
+                <span class="urgency-dot"></span>
+                กลาง
+              </label>
+            </div>
+            <div class="urgency-option low">
+              <input type="radio" name="urgency" id="urgLow" value="ต่ำ" />
+              <label class="urgency-label" for="urgLow">
+                <span class="urgency-dot"></span>
+                ต่ำ
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <button class="btn btn-primary" type="submit">
+          &#128228; ส่ง Request
+        </button>
+      </form>
+    </div>
+  </main>
+
+  <script src="app.js"></script>
+  <script>
+    const form = document.getElementById('requestForm');
+    const alert = document.getElementById('alertSuccess');
+
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+
+      const name     = document.getElementById('inputName').value.trim();
+      const detail   = document.getElementById('inputDetail').value.trim();
+      const urgency  = document.querySelector('input[name="urgency"]:checked').value;
+      const category = document.getElementById('inputCategory').value;
+
+      if (!name || !detail) {
+        if (!name)   document.getElementById('inputName').focus();
+        else         document.getElementById('inputDetail').focus();
+        return;
+      }
+
+      addRequest(name, detail, urgency, category);
+
+      form.reset();
+      document.getElementById('urgMid').checked = true;
+      document.getElementById('inputCategory').value = 'อื่นๆ';
+
+      alert.classList.remove('show');
+      void alert.offsetWidth; // reflow to restart animation
+      alert.classList.add('show');
+
+      setTimeout(() => alert.classList.remove('show'), 4000);
+    });
+  </script>
+</body>
+</html>
